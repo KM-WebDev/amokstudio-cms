@@ -1,18 +1,16 @@
 import { Autocomplete, Box, Card, Flex, Stack, Text } from "@sanity/ui";
 import * as Icons from "lucide-react";
-import { ImageIcon, } from "lucide-react";
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { StringInputProps, set, unset } from "sanity";
 
-type MyOption = {
+type IconOption = {
     value: string
     icon?: React.ComponentType
 }
 
-
-
 // Cache icon names outside component to avoid recalculating on every render
 const iconNames = Object.keys(Icons).filter((key) => {
+    console.log("AAAAAAAAAAAA")
     const value = Icons[key as keyof typeof Icons];
     return (
         typeof value === "object" && value !== null && "displayName" in value
@@ -24,21 +22,13 @@ export const IconPicker = (props: StringInputProps) => {
     const [query, setQuery] = useState("");
     const uniqueId = React.useId();
 
-    // Filter icons based on search query
-    // const filteredIcons = useMemo(() => {
-    //     if (!query) return iconNames.slice(0, 50); // Show first 50 by default
-    //     return iconNames
-    //         .filter((name) => name.toLowerCase().includes(query.toLowerCase()))
-    //         .slice(0, 50); // Limit to 50 results for performance
-    // }, [query]);
+    let filteredIcons;
 
-    const filteredIcons = (() => {
-        if (!query) return iconNames.slice(0, 50); // Show first 50 by default
-        let q2 = query.toLowerCase();
-        return iconNames
-            .filter((name) => name.toLowerCase().includes(q2))
-            .slice(0, 50); // Limit to 50 results for performance
-    })();
+    if (!query) {
+        filteredIcons = iconNames.slice(0, 50);
+    } else {
+        filteredIcons = getTopIconsStartingWith(query, 50);
+    }
 
     const handleChange = (iconName: string) => {
         onChange(iconName ? set(iconName) : unset());
@@ -53,7 +43,7 @@ export const IconPicker = (props: StringInputProps) => {
         <Stack space={3}>
             <Flex gap={3} align="center">
                 <Box flex={1}>
-                    <Autocomplete<MyOption>
+                    <Autocomplete<IconOption>
                         id={uniqueId}
                         fontSize={2}
                         options={filteredIcons.map((name) => ({ value: name, icon: Icons[name as keyof typeof Icons] as any }))}
@@ -86,3 +76,21 @@ export const IconPicker = (props: StringInputProps) => {
         </Stack>
     );
 };
+
+function getTopIconsStartingWith(filter: string, max: number): string[] {
+    var result = new Array<string>(max);
+
+    filter = filter.toLowerCase();
+
+    let index = 0;
+    let filtered_index = 0;
+    while (filtered_index < max && index < iconNames.length) {
+        const name = iconNames[index];
+        if (name.toLowerCase().startsWith(filter)) {
+            result[filtered_index] = name;
+            filtered_index++;
+        }
+        index++;
+    }
+    return result.slice(0, filtered_index);
+}
